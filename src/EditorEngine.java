@@ -198,14 +198,24 @@ final public class EditorEngine {
 
       //System.out.println("Local Offset in First Piece: "+pTable.findLocalOffset(previewSeek));
       //System.out.println("Ending Offset in Last Piece: "+pTable.findLocalOffset(endIndex));
+      System.out.println("Raw Buffer Length: "+raw.length); // raw buffer length matches gap betwen seek and eof up to 2GiB
 
       int rollingOffset = 0;
 
+      //for beginning clipping, local offset and size is needed.
+      Piece p = pTable.getPiece(firstPieceIndex);
+      long firstLocalOffset = pTable.findLocalOffset(previewSeek);
+      byte[] source = p.streamBytes(firstLocalOffset);
+      int size = (int) Math.max(1,Math.min(Integer.MAX_VALUE-8,p.getSize()-firstLocalOffset));
+      System.arraycopy(source,0,raw,rollingOffset,size);
+      rollingOffset += p.getSize()-firstLocalOffset;
 
-      for (int i = firstPieceIndex; i <= secondPieceIndex; i++) {
-      Piece p = pTable.getPiece(i);
-      byte[] source = p.streamBytes();
-      int size = (int) Math.max(1,Math.min(Integer.MAX_VALUE-8,p.getSize()));
+
+      for (int i = firstPieceIndex+1; i <= secondPieceIndex; i++) {
+      p = pTable.getPiece(i);
+      source = p.streamBytes();
+      size = (int) Math.max(1,Math.min(Integer.MAX_VALUE-8,p.getSize()));
+      if (size+rollingOffset > raw.length) {size = raw.length-rollingOffset;}
       int backedIndex = (int) p.getBackedIndex();
       System.arraycopy(source,0,raw,rollingOffset,size);
       rollingOffset += p.getSize();
@@ -236,8 +246,6 @@ final public class EditorEngine {
     (byte)0x88, (byte)0x99, (byte)0xAA, (byte)0xBB,
     (byte)0xCC, (byte)0xDD, (byte)0xEE, (byte)0xFF
 });
-
-  e.hexDelete(4,21);
 
   PieceTable pTable = e.OpInterpreter(0);
   System.out.println(pTable.getPieces().toString()+" Final Length: "+pTable.getLength());

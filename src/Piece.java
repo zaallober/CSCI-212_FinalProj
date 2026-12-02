@@ -27,7 +27,7 @@ public abstract Piece splitRight(long localOffset);
 public abstract long getBackedIndex();
 
 public abstract byte[] streamBytes();
-//public abstract byte[] streamBytes(long localIndex,long size);
+public abstract byte[] streamBytes(long localIndex);
 //public abstract int streamBytes(long localIndex,long size, byte[] dest, int destinationOffset) // future optimized signature
 
 
@@ -75,6 +75,26 @@ public static final class OriginalPiece extends Piece {
     return cb;
     }
 
+    public byte[] streamBytes(long localIndex) {
+
+
+    byte[] cb = null;
+
+    try (RandomAccessFile file = new RandomAccessFile(this.backingPath, "r")) {
+
+    cb = new byte[(int) Math.max(1,Math.min(this.size-localIndex,Integer.MAX_VALUE-8))];
+
+    file.seek(this.backedIndex+localIndex);
+
+    file.readFully(cb);
+
+    } catch (IOException e) {
+      e.printStackTrace();
+    }
+    return cb;
+
+    }
+
 }
 
 public static final class FillPiece extends Piece {
@@ -102,6 +122,15 @@ public static final class FillPiece extends Piece {
     public byte[] streamBytes() {
 
     byte[] cb = new byte[(int) Math.max(1,Math.min(Integer.MAX_VALUE-8,this.size))];
+
+    Arrays.fill(cb,this.fill);
+
+    return cb;
+    }
+
+    public byte[] streamBytes(long localIndex) {
+
+    byte[] cb = new byte[(int) Math.max(1,Math.min(this.size-localIndex,Integer.MAX_VALUE-8))];
 
     Arrays.fill(cb,this.fill);
 
@@ -150,7 +179,15 @@ public static final class InsertPiece extends Piece {
     }
 
     public byte[] streamBytes() {return this.insert.getContents();}
+
+    public byte[] streamBytes(long localIndex) {
+    byte[] cb = new byte[(int) Math.max(1,Math.min(this.size-localIndex,Integer.MAX_VALUE-8))];
+    System.arraycopy(this.insert.getContents(),(int) Math.addExact(backedIndex,localIndex),cb,0,(int) Math.subtractExact(this.size,localIndex));
+    return cb;
+    }
 }
+
+
 
 public static final class WritePiece extends Piece {
 
@@ -186,6 +223,13 @@ public static final class WritePiece extends Piece {
     }
 
     public byte[] streamBytes() {return this.write.getContents();}
+
+
+    public byte[] streamBytes(long localIndex) {
+    byte[] cb = new byte[(int) Math.max(1,Math.min(this.size-localIndex,Integer.MAX_VALUE-8))];
+    System.arraycopy(this.write.getContents(),(int) Math.addExact(backedIndex,localIndex),cb,0,(int) Math.subtractExact(this.size,localIndex));
+    return cb;
+    }
 
 }
 
