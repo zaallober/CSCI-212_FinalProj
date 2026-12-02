@@ -227,7 +227,6 @@ final public class EditorEngine {
 
       return raw.clone();
     }
-}
 
   public void main(final String[] args) {
 
@@ -262,4 +261,5 @@ final public class EditorEngine {
 
 
   return;
+  }
   }
