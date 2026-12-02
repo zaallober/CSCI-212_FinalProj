@@ -1,5 +1,8 @@
 example.txt
+big.bin
+
 *.class
 *.kate-swp
 .metadata
 .metadata/*
+

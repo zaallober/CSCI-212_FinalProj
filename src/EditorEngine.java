@@ -207,7 +207,8 @@ final public class EditorEngine {
       long firstLocalOffset = pTable.findLocalOffset(previewSeek);
       byte[] source = p.streamBytes(firstLocalOffset);
       int size = (int) Math.max(1,Math.min(Integer.MAX_VALUE-8,p.getSize()-firstLocalOffset));
-      System.arraycopy(source,0,raw,rollingOffset,size);
+      if (size > raw.length) {size = raw.length;}
+      System.arraycopy(source,0,raw,rollingOffset,size); //file size crash fix
       rollingOffset += p.getSize()-firstLocalOffset;
 
 
