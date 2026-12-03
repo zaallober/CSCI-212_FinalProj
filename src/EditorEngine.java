@@ -1,4 +1,5 @@
 import java.awt.desktop.OpenURIEvent;
+import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile; // for file buffer
 import java.util.ArrayList;
@@ -164,7 +165,71 @@ final public class EditorEngine {
     return pTable;
   }
 
-  private void materializePreview() {return;}
+  /**
+   * Materializes the entire edited file (all edits applied) into a single
+   * byte array. Full-file counterpart of generatePreview(), which only
+   * materializes the window starting at previewSeek.
+   *
+   * @return the full contents of the edited file, or null if the pieces
+   *         cannot be fully streamed (backing file unreadable, or the
+   *         logical length exceeds what a byte[] can hold).
+   */
+  private byte[] materializePreview() {
+    PieceTable pTable = this.OpInterpreter(0);
+    long length = pTable.getLength();
+
+    if (length == 0) {return new byte[0];}
+
+    int capacity = (int) Math.min(length, Integer.MAX_VALUE - 8);
+    if (length > capacity) {return null;} // byte[] can't hold it; fail explicitly rather than silently truncate
+
+    byte[] out = new byte[capacity];
+
+    long offset = 0; // running write position within out
+    for (int i = 0; i < pTable.getPieces().size(); i++) {
+      Piece p = pTable.getPiece(i);
+      long size = p.getSize();
+      if (size == 0) {continue;} // zero-size pieces carry nothing and can't be streamed
+      byte[] source = p.streamBytes();
+      if (source == null) {return null;} // backing file unreadable
+      int toCopy = (int) Math.min(size, Math.min((long) source.length, capacity - offset));
+      if (toCopy <= 0) {continue;}
+      System.arraycopy(source, 0, out, (int) offset, toCopy);
+      offset += size;
+    }
+
+    return out;
+  }
+
+  /**
+   * Saves the current edited file to the given path.
+   * The full preview is materialized, written to a temp file in the
+   * destination's directory, then moved into place (atomic replace).
+   *
+   * @return 0 on success, -1 on failure.
+   */
+  public int hexSaveAs(final String path) {
+    if (this.filePath == null) {return -1;}
+    byte[] contents = materializePreview();
+    if (contents == null) {return -1;}
+
+    File dest = new File(path);
+    File dir = dest.getParentFile() == null ? new File(".") : dest.getParentFile();
+    File tmp = null;
+    try {
+      tmp = File.createTempFile(dest.getName(), ".hexsave", dir);
+      try (RandomAccessFile out = new RandomAccessFile(tmp.getAbsolutePath(), "rw")) {
+        out.write(contents);
+      }
+      if (!tmp.renameTo(dest)) {return -1;} // temp file is in the same directory, so cross-filesystem rename should not happen
+      return 0;
+    } catch (final IOException e) {
+      e.printStackTrace();
+      return -1;
+    } finally {
+      if (tmp != null && tmp.exists()) {tmp.delete();} // only survives if the rename failed
+    }
+  }
 
   public byte[] generatePreview(final long previewSeek) {
 

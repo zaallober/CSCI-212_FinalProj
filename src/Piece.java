@@ -178,7 +178,9 @@ public static final class InsertPiece extends Piece {
         return new InsertPiece(backedIndex+localOffset,size-localOffset,insert);
     }
 
-    public byte[] streamBytes() {return this.insert.getContents();}
+    public byte[] streamBytes() {return this.streamBytes(0);}
+    // streamBytes(0) respects this piece's backedIndex/size; getContents() would
+    // return the entire edit, which is wrong for split insert pieces.
 
     public byte[] streamBytes(long localIndex) {
     byte[] cb = new byte[(int) Math.max(1,Math.min(this.size-localIndex,Integer.MAX_VALUE-8))];
@@ -222,7 +224,9 @@ public static final class WritePiece extends Piece {
         return new WritePiece(backedIndex+localOffset,size-localOffset,write);
     }
 
-    public byte[] streamBytes() {return this.write.getContents();}
+    public byte[] streamBytes() {return this.streamBytes(0);}
+    // streamBytes(0) respects this piece's backedIndex/size; getContents() would
+    // return the entire edit, which is wrong for split write pieces.
 
 
     public byte[] streamBytes(long localIndex) {
