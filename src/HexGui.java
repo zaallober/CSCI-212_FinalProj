@@ -151,12 +151,15 @@ public class HexGui extends JFrame {
     }
   }
 
-  /** The one spot to wire up once the engine has hexSaveAs / materializeEdits. */
+  /** The one spot to wire up the engine's hexSaveAs. */
   private void saveTo(File f) {
-    // TODO: engine.hexSaveAs(f.getAbsolutePath()); then currentFile = f; refresh();
-    JOptionPane.showMessageDialog(this,
-        "Saving isn't hooked up yet, the engine has no hexSaveAs() so far.",
-        "Not implemented", JOptionPane.INFORMATION_MESSAGE);
+    if (engine.hexSaveAs(f.getAbsolutePath()) != 0) {
+      JOptionPane.showMessageDialog(this,
+          "Could not save " + f.getName(), "Save failed", JOptionPane.ERROR_MESSAGE);
+      return;
+    }
+    currentFile = f;
+    refresh();
   }
 
   private void exitApp() {

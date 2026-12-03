@@ -28,7 +28,7 @@ java -cp out HexGui path/to/file.bin
 File menu:
 - New: starts an empty buffer
 - Load: opens a file
-- Save / Save As: see known issues
+- Save / Save As: saves the current buffer to the loaded file, or to a new path
 
 Edit menu:
 - Undo (Ctrl+Z), Redo (Ctrl+Y)
@@ -59,5 +59,4 @@ The bar at the bottom shows the cursor offset, the byte value, the selection siz
 
 ## Known issues
 
-- Save and Save As do nothing yet. The engine does not have a `hexSaveAs` method, so edits only live in memory. Once it exists, `saveTo()` in `HexGui.java` is the one place to hook it up.
 - Each time the view refreshes, the engine reads the rest of the current piece into memory. This is fine for normal files but will be slow on very large ones.
