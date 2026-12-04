@@ -164,7 +164,13 @@ final public class EditorEngine {
     return pTable;
   }
 
-  private void materializePreview() {return;}
+  private void materializePreview() {
+
+
+
+
+
+  return;}
 
   public byte[] generatePreview(final long previewSeek) {
 
